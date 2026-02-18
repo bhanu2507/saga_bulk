@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: YouTube karaoke processor Lambda REST API
+
+Globals:
+  Function:
+    Timeout: 900
+    MemorySize: 4096
+    Runtime: python3.12
+
+Resources:
+  KaraokeProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          TARGET_BUCKET: !Ref TargetBucketName
+          WHISPER_MODEL: small
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref TargetBucketName
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /process
+            Method: post
+
+Parameters:
+  TargetBucketName:
+    Type: String
+    Description: Existing S3 bucket used to store processed karaoke assets.
