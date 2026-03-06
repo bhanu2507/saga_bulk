@@ -100,6 +100,26 @@ sam local invoke KaraokeProcessorFunction \
   --event events/sample-event.json
 ```
 
+## Standalone local smoke test (no S3 upload)
+
+Use this to validate core extraction/transcription for one URL before changing architecture.
+
+Prereqs:
+- `ffmpeg` installed and available on `PATH`
+- Python deps installed from `requirements.txt`
+
+Run:
+```bash
+python local_smoke_test.py \
+  --url "https://www.youtube.com/watch?v=dQw4w9WgXcQ" \
+  --model tiny \
+  --output-dir local-output
+```
+
+Output files:
+- `local-output/<video_id>_<sanitized_title>/audio.mp3`
+- `local-output/<video_id>_<sanitized_title>/lyrics.lrc`
+
 ## Important implementation notes
 
 - Whisper model download can be heavy and increase cold-start time. For production:

@@ -60,9 +60,10 @@ def _parse_event(event: dict[str, Any]) -> tuple[list[str], str]:
 def _extract_audio_and_metadata(youtube_url: str, work_dir: Path) -> tuple[Path, str]:
     output_template = str(work_dir / "%(id)s.%(ext)s")
     ydl_opts = {
-        "format": "bestaudio/best",
+        "format": "bestaudio[ext=m4a]/bestaudio/best",
         "outtmpl": output_template,
         "noplaylist": True,
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -102,6 +103,7 @@ def _create_lrc(audio_path: Path, lrc_path: Path, model_name: str = "small") -> 
 
     model = whisper.load_model(model_name)
     transcription = model.transcribe(str(audio_path), task="transcribe")
+    LOGGER.info("Whisper transcription result: %s", transcription)
 
     segments = transcription.get("segments", [])
     lines: list[str] = []
@@ -116,6 +118,37 @@ def _create_lrc(audio_path: Path, lrc_path: Path, model_name: str = "small") -> 
         raise RuntimeError("No timestamped lyrics generated")
 
     lrc_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _remove_vocals(audio_path: Path, output_dir: Path) -> Path:
+    import demucs.separate
+
+    model_name = "htdemucs"
+    args = [
+        str(audio_path),
+        "-o",
+        str(output_dir),
+        "-n",
+        model_name,
+        "--two-stems",
+        "vocals",
+        "--mp3",
+    ]
+    demucs.separate.main(args)
+    
+    # demucs creates a subdirectory with the model name and another with the track name
+    track_name = audio_path.stem
+    karaoke_path = output_dir / model_name / track_name / "no_vocals.mp3"
+
+    if not karaoke_path.exists():
+        # fallback to vocals.mp3 if no_vocals.mp3 is not produced (though --two-stems vocals should produce it)
+        alt_path = output_dir / model_name / track_name / "vocals.mp3"
+        if alt_path.exists():
+             return alt_path
+        raise RuntimeError(f"Vocal separation failed: {karaoke_path} not found.")
+
+    return karaoke_path
+
 
 
 def _upload_to_s3(bucket: str, prefix: str, mp3_path: Path, lrc_path: Path) -> tuple[str, str]:
