@@ -1,0 +1,27 @@
+# Virtual Environment
+.venv/
+venv/
+*.pyc
+
+# Build and distribution
+build/
+dist/
+
+# Cache
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+
+# Local output
+local-output/
+
+# IDEs and editors
+.idea/
+.vscode/
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
